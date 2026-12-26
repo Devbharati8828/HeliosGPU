@@ -1,4 +1,6 @@
+const path = require('path');
 const mysql = require('mysql2/promise');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 require('dotenv').config();
 
 async function initDB() {
@@ -13,6 +15,9 @@ async function initDB() {
     });
     
     const dbName = process.env.DB_NAME;
+    if (!dbName || !/^[A-Za-z0-9_]+$/.test(dbName)) {
+      throw new Error(`Invalid DB_NAME: "${dbName}". Only letters, digits and underscores are allowed.`);
+    }
     await connection.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\`;`);
     await connection.query(`USE \`${dbName}\`;`);
     
@@ -20,6 +25,26 @@ async function initDB() {
 
     // 2. Create tables
     const queries = [
+      // --- Auth tables (created before locations so FK can reference them) ---
+      `CREATE TABLE IF NOT EXISTS users (
+        id VARCHAR(36) PRIMARY KEY,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        name VARCHAR(255),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      );`,
+
+      `CREATE TABLE IF NOT EXISTS refresh_tokens (
+        id VARCHAR(36) PRIMARY KEY,
+        user_id VARCHAR(36) NOT NULL,
+        token_hash VARCHAR(255) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        revoked BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );`,
+
       `CREATE TABLE IF NOT EXISTS locations (
         id VARCHAR(36) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
@@ -29,8 +54,10 @@ async function initDB() {
         region VARCHAR(255),
         timezone VARCHAR(100),
         elevation FLOAT,
+        user_id VARCHAR(36) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       );`,
 
       `CREATE TABLE IF NOT EXISTS terrain_datasets (
@@ -108,22 +135,38 @@ async function initDB() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );`,
 
-      `CREATE TABLE IF NOT EXISTS engine_runs (
-        id VARCHAR(36) PRIMARY KEY,
-        analysis_id VARCHAR(36),
-        client_agent TEXT,
-        compute_duration_ms INT,
-        success BOOLEAN DEFAULT TRUE,
-        error_message TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (analysis_id) REFERENCES analysis_sessions(id) ON DELETE SET NULL
-      );`
     ];
 
     for (const q of queries) {
       await connection.query(q);
     }
-    
+
+    // Idempotent: check INFORMATION_SCHEMA for locations.user_id first
+    const [colCheck] = await connection.query(
+      `SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME   = 'locations'
+         AND COLUMN_NAME  = 'user_id'`
+    );
+    if (colCheck.length === 0) {
+      // Old locations table has no user_id column — remove unowned rows before adding NOT NULL FK
+      await connection.query('DELETE FROM locations');
+      await connection.query(
+        `ALTER TABLE locations
+           ADD COLUMN user_id VARCHAR(36) NOT NULL AFTER elevation,
+           ADD CONSTRAINT fk_locations_user
+             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE`
+      );
+      console.log("Added user_id NOT NULL FK to locations.");
+    } else if (colCheck[0].IS_NULLABLE === 'YES') {
+      // Clean up any old guest rows without a user_id before enforcing NOT NULL
+      await connection.query('DELETE FROM locations WHERE user_id IS NULL');
+      await connection.query(
+        `ALTER TABLE locations MODIFY COLUMN user_id VARCHAR(36) NOT NULL`
+      );
+      console.log("Altered locations.user_id to NOT NULL.");
+    }
+
     console.log("All tables ensured successfully.");
 
   } catch (error) {

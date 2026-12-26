@@ -7,82 +7,117 @@ import SolarTimeline from './components/SolarTimeline';
 import LocationSearch from './components/LocationSearch';
 import DateSelector from './components/DateSelector';
 import LoadingScreen from './components/LoadingScreen';
-import WebGPUUnsupported from './components/WebGPUUnsupported';
+import LoginPage from './components/LoginPage';
+import ServerErrorScreen from './components/ServerErrorScreen';
 
-// Renderers are lazy loaded
+// Renderers are lazy loaded — not imported until user is authenticated
 const CesiumView = lazy(() => import('./globe/CesiumView'));
 const HeliosScene = lazy(() => import('./scene/HeliosScene'));
-const ShadowsView = lazy(() => import('./scene/ShadowsView')); // To be created
+const ShadowsView = lazy(() => import('./scene/ShadowsView'));
 
 import { useHeliosStore } from './store/useHeliosStore';
+import { useAuthStore } from './store/useAuthStore';
 
 function App() {
-  const [appReady, setAppReady] = useState(false);
-  const [gpuChecked, setGpuChecked] = useState(false);
+  const [gpuReady, setGpuReady] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState('Initializing solar engine…');
 
   const setGpuAvailable = useHeliosStore((s) => s.setGpuAvailable);
-  const gpuAvailable = useHeliosStore((s) => s.gpuAvailable);
   const viewMode = useHeliosStore((s) => s.viewMode);
 
-  // ── Boot sequence ─────────────────────────────────────────────────────────
+  // Auth state
+  const { user, status: authStatus, loadMe } = useAuthStore();
+
+  // Load auth session once on app start
+  useEffect(() => { loadMe(); }, [loadMe]);
+
+  // ── Boot sequence (GPU detection) ─────────────────────────────────────────
+  // Only run after auth is confirmed so we don't boot Cesium/WebGPU for unauthed users
   useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+
     let isMounted = true;
-    
+
+    // Failsafe: always finish within 2.5 s
+    const failsafeTimer = setTimeout(() => {
+      if (isMounted) {
+        setLoadProgress(100);
+        setLoadMessage('Ready');
+        setGpuReady(true);
+      }
+    }, 2500);
+
     const boot = async () => {
-      // Step 1: Check GPU capabilities
       if (isMounted) {
         setLoadMessage('Detecting GPU capabilities…');
         setLoadProgress(30);
       }
-      
+
       let hasWebGPU = false;
       try {
-        if ('gpu' in navigator) {
-          const adapter = await navigator.gpu.requestAdapter();
+        if ('gpu' in navigator && typeof navigator.gpu.requestAdapter === 'function') {
+          const adapter = await navigator.gpu.requestAdapter().catch(() => null);
           if (adapter) hasWebGPU = true;
         }
       } catch (err) {
         console.warn('WebGPU check failed:', err);
       }
-      
-      if (isMounted) setGpuAvailable(hasWebGPU);
-      if (isMounted) setGpuChecked(true);
 
-      // Step 2: Calibrate and Prepare
+      if (isMounted) setGpuAvailable(hasWebGPU);
+
       if (isMounted) {
         setLoadMessage('Calibrating solar algorithms…');
         setLoadProgress(70);
       }
-      await new Promise((r) => setTimeout(r, 200)); // Simulate minimal boot time
+      await new Promise((r) => setTimeout(r, 150));
 
       if (isMounted) {
         setLoadMessage('Ready');
         setLoadProgress(100);
       }
-      await new Promise((r) => setTimeout(r, 200));
-      
-      if (isMounted) setAppReady(true);
+      await new Promise((r) => setTimeout(r, 150));
+
+      if (isMounted) {
+        clearTimeout(failsafeTimer);
+        setGpuReady(true);
+      }
     };
 
     boot();
-    return () => { isMounted = false; };
-  }, [setGpuAvailable]);
+    return () => {
+      isMounted = false;
+      clearTimeout(failsafeTimer);
+    };
+  }, [authStatus, setGpuAvailable]);
 
+  // ── Auth gate ─────────────────────────────────────────────────────────────
+
+  // While checking auth session, show loading screen
+  if (authStatus === 'idle' || authStatus === 'loading') {
+    return <LoadingScreen progress={loadProgress} message="Connecting to Helios…" />;
+  }
+
+  // Backend unreachable
+  if (authStatus === 'server_error') {
+    return <ServerErrorScreen />;
+  }
+
+  // Not logged in — show full-screen login/register page only
+  if (authStatus === 'unauthenticated' || !user) {
+    return <LoginPage />;
+  }
+
+  // ── Authenticated — render the full app ───────────────────────────────────
   return (
     <div className="w-full h-full bg-helios-bg text-text-primary flex flex-col relative overflow-hidden font-sans">
 
-      {/* ── Loading Screen ─────────────────────────────────────────────── */}
+      {/* ── Loading Screen (GPU boot after auth) ────────────────────────── */}
       <AnimatePresence>
-        {!appReady && (
+        {!gpuReady && (
           <LoadingScreen progress={loadProgress} message={loadMessage} />
         )}
       </AnimatePresence>
-
-      {/* ── Fallback ─────────────────────────────────────────────────── */}
-      {gpuChecked && !gpuAvailable && viewMode === 'shadows' && <WebGPUUnsupported />}
-      {/* Handled internally by ShadowsView now */}
 
       {/* ── Header ────────────────────────────────────────────────────── */}
       <Header />

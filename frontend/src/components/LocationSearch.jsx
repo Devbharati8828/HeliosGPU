@@ -23,8 +23,9 @@ export default function LocationSearch() {
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await apiClient.locations.search(query);
-        const formatted = res.map((r, i) => ({
+        const rawResults = await apiClient.locations.search(query);
+
+        const formatted = (rawResults || []).map((r, i) => ({
           id: `loc-${i}`,
           name: r.name + (r.country ? `, ${r.country}` : ''),
           lat: r.latitude,
@@ -33,7 +34,8 @@ export default function LocationSearch() {
         }));
         setResults(formatted);
       } catch (err) {
-        console.error(err);
+        console.error('Location search failed:', err);
+        setResults([]);
       } finally {
         setIsLoading(false);
       }

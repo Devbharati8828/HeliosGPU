@@ -1,8 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Search, Calendar, Globe, Map, Sunset, Mountain } from 'lucide-react';
+import { Search, Calendar, Globe, Map, Sunset, Mountain, LogOut } from 'lucide-react';
 import { useHeliosStore } from '../store/useHeliosStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { cn } from '../lib/utils';
+import UserMenu from './UserMenu';
 
 export default function Header() {
   const setSearchOpen = useHeliosStore((state) => state.setSearchOpen);
@@ -10,9 +12,11 @@ export default function Header() {
   const locationName = useHeliosStore((state) => state.locationName);
   const date = useHeliosStore((state) => state.date);
   const timezone = useHeliosStore((state) => state.timezone);
-  
+
   const viewMode = useHeliosStore((state) => state.viewMode);
   const setViewMode = useHeliosStore((state) => state.setViewMode);
+
+  const { user, logout } = useAuthStore();
 
   const modes = [
     { id: 'globe', label: 'Globe', icon: Globe },
@@ -59,24 +63,41 @@ export default function Header() {
       </div>
 
       {/* Controls */}
-      <div className="flex items-center space-x-4 pointer-events-auto">
+      <div className="flex items-center space-x-3 pointer-events-auto">
         <button
           onClick={() => setSearchOpen(true)}
-          className="flex items-center space-x-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer"
         >
-          <Search size={14} className="text-text-secondary group-hover:text-text-primary transition-colors" />
-          <span className="text-sm font-medium tracking-wide">{locationName}</span>
+          <Search size={14} className="text-text-secondary group-hover:text-text-primary transition-colors shrink-0" />
+          <span className="text-sm font-medium tracking-wide leading-none">{locationName}</span>
         </button>
 
         <button
           onClick={() => setDatePickerOpen(true)}
-          className="flex items-center space-x-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer"
         >
-          <Calendar size={14} className="text-text-secondary group-hover:text-sun-glow transition-colors" />
-          <span className="text-sm font-medium tracking-wide">
+          <Calendar size={14} className="text-text-secondary group-hover:text-sun-glow transition-colors shrink-0" />
+          <span className="text-sm font-medium tracking-wide leading-none">
             {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: timezone })}
           </span>
         </button>
+
+        {/* Always show UserMenu + visible Sign out button when authenticated */}
+        {user && (
+          <>
+            <UserMenu />
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogOut size={14} className="shrink-0" />
+              <span className="text-xs font-medium tracking-wide leading-none">Sign out</span>
+            </button>
+          </>
+        )}
       </div>
     </motion.header>
   );
