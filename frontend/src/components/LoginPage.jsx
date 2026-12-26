@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [tab, setTab]               = useState('login');
   const [fields, setFields]         = useState({ email: '', password: '', name: '' });
   const [fieldError, setFieldError] = useState(null);
+  const [editable, setEditable]     = useState(false);
 
   const { login, register, status, errorMsg, clearError } = useAuthStore();
   const isLoading = status === 'loading';
@@ -51,6 +52,8 @@ export default function LoginPage() {
 
   const switchTab = (t) => {
     setTab(t);
+    setFields({ email: '', password: '', name: '' });
+    setEditable(false);
     setFieldError(null);
     clearError();
   };
@@ -116,7 +119,7 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form key={tab} onSubmit={handleSubmit} className="space-y-3.5" autoComplete="off">
           {tab === 'register' && (
             <div className="auth-input-wrapper">
               <span className="auth-input-icon">
@@ -126,11 +129,13 @@ export default function LoginPage() {
                 className="auth-input-field"
                 type="text"
                 name="name"
-                placeholder="Display name"
+                placeholder="Enter display name"
                 value={fields.name}
                 onChange={handleChange}
-                autoComplete="name"
-                autoFocus
+                readOnly={!editable}
+                onFocus={() => setEditable(true)}
+                onPointerDown={() => setEditable(true)}
+                autoComplete="off"
               />
             </div>
           )}
@@ -142,12 +147,18 @@ export default function LoginPage() {
             <input
               className="auth-input-field"
               type="email"
-              name="email"
-              placeholder="Email address"
+              name={tab === 'register' ? 'helios_signup_email' : 'helios_login_email'}
+              placeholder="Enter email"
               value={fields.email}
-              onChange={handleChange}
-              autoComplete="email"
-              autoFocus={tab === 'login'}
+              onChange={(e) => {
+                setFields((prev) => ({ ...prev, email: e.target.value }));
+                setFieldError(null);
+                clearError();
+              }}
+              readOnly={!editable}
+              onFocus={() => setEditable(true)}
+              onPointerDown={() => setEditable(true)}
+              autoComplete="off"
             />
           </div>
 
@@ -158,11 +169,18 @@ export default function LoginPage() {
             <input
               className="auth-input-field"
               type="password"
-              name="password"
-              placeholder="Password (min 8 chars)"
+              name={tab === 'register' ? 'helios_signup_password' : 'helios_login_password'}
+              placeholder={tab === 'register' ? 'Enter password (min 8 chars)' : 'Enter password'}
               value={fields.password}
-              onChange={handleChange}
-              autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+              onChange={(e) => {
+                setFields((prev) => ({ ...prev, password: e.target.value }));
+                setFieldError(null);
+                clearError();
+              }}
+              readOnly={!editable}
+              onFocus={() => setEditable(true)}
+              onPointerDown={() => setEditable(true)}
+              autoComplete="new-password"
             />
           </div>
 

@@ -31,6 +31,12 @@ async function doRefresh() {
   return res.json();
 }
 
+const NO_REFRESH_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/refresh',
+]);
+
 async function request(path, options = {}, isRetry = false) {
   const url = `${BASE_URL}${path}`;
   const res = await fetch(url, {
@@ -42,7 +48,7 @@ async function request(path, options = {}, isRetry = false) {
     },
   });
 
-  if (res.status === 401 && !isRetry) {
+  if (res.status === 401 && !isRetry && !NO_REFRESH_PATHS.has(path)) {
     // Try refreshing once
     try {
       if (!isRefreshing) {
@@ -60,7 +66,9 @@ async function request(path, options = {}, isRetry = false) {
   if (!res.ok) {
     let body = {};
     try { body = await res.json(); } catch { /* ignore */ }
-    throw new ApiError(res.status, body.message || res.statusText, body.code);
+    const message = body?.error?.message || body?.message || res.statusText;
+    const code = body?.error?.code || body?.code;
+    throw new ApiError(res.status, message, code);
   }
 
   // 204 No Content

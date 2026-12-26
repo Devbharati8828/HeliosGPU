@@ -27,23 +27,19 @@ const LoginSchema = z.object({
 
 // ── Cookie helpers ────────────────────────────────────────────────────────────
 
-const ACCESS_MAX_AGE  = 15 * 60 * 1000;          // 15 minutes
-const REFRESH_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days
-
-function cookieOpts(maxAge) {
+function cookieOpts() {
   return {
     httpOnly: true,
     secure: env.COOKIE_SECURE,
     sameSite: env.COOKIE_SAMESITE,
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
-    maxAge,
   };
 }
 
 function setAuthCookies(res, accessToken, refreshToken) {
-  res.cookie('access_token',  accessToken,  cookieOpts(ACCESS_MAX_AGE));
+  res.cookie('access_token',  accessToken,  cookieOpts());
   res.cookie('refresh_token', refreshToken, {
-    ...cookieOpts(REFRESH_MAX_AGE),
+    ...cookieOpts(),
     path: '/api/v1/auth/refresh', // scope refresh cookie to refresh endpoint
   });
 }

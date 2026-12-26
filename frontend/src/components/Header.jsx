@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Search, Calendar, Globe, Map, Sunset, Mountain } from 'lucide-react';
+import { Search, Calendar, Globe, Map, Sunset, Mountain, LogOut } from 'lucide-react';
 import { useHeliosStore } from '../store/useHeliosStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { cn } from '../lib/utils';
@@ -16,7 +16,7 @@ export default function Header() {
   const viewMode = useHeliosStore((state) => state.viewMode);
   const setViewMode = useHeliosStore((state) => state.setViewMode);
 
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
 
   const modes = [
     { id: 'globe', label: 'Globe', icon: Globe },
@@ -82,8 +82,22 @@ export default function Header() {
           </span>
         </button>
 
-        {/* Always show UserMenu — user is always authenticated when Header renders */}
-        {user && <UserMenu />}
+        {/* Always show UserMenu + visible Sign out button when authenticated */}
+        {user && (
+          <>
+            <UserMenu />
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogOut size={14} className="shrink-0" />
+              <span className="text-xs font-medium tracking-wide leading-none">Sign out</span>
+            </button>
+          </>
+        )}
       </div>
     </motion.header>
   );

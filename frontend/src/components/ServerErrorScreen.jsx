@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 
 export default function ServerErrorScreen() {
   const loadMe = useAuthStore((s) => s.loadMe);
+  const errorMsg = useAuthStore((s) => s.errorMsg);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-helios-bg">
@@ -27,9 +28,11 @@ export default function ServerErrorScreen() {
         <p className="font-serif text-xl tracking-widest text-text-primary uppercase mb-2">
           Helios
         </p>
-        <p className="text-sm text-text-secondary mb-1">Server unavailable</p>
+        <p className="text-sm text-text-secondary mb-1">
+          {errorMsg ? 'Too many requests' : 'Server unavailable'}
+        </p>
         <p className="text-xs text-text-muted mb-8">
-          Could not connect to the backend. Check that the server is running and try again.
+          {errorMsg || 'Could not connect to the backend. Check that the server is running and try again.'}
         </p>
 
         <button

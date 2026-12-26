@@ -1,6 +1,20 @@
 import { create } from 'zustand';
 import api, { ApiError } from '../services/apiClient';
 
+const SESSION_KEY = 'helios_tab_authed';
+
+function markTabAuthed() {
+  try { window.sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* ignore */ }
+}
+
+function clearTabAuthed() {
+  try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+}
+
+function isTabAuthed() {
+  try { return window.sessionStorage.getItem(SESSION_KEY) === '1'; } catch { return false; }
+}
+
 /**
  * useAuthStore — Zustand store for mandatory authentication.
  *
@@ -24,11 +38,21 @@ export const useAuthStore = create((set, _get) => ({
     set({ status: 'loading' });
     try {
       const res = await api.get('/api/v1/auth/me');
+      if (!isTabAuthed()) {
+        // Fresh tab/visit: do not silently auto-login with a leftover cookie
+        try { await api.post('/api/v1/auth/logout', {}); } catch { /* ignore */ }
+        set({ user: null, status: 'unauthenticated', errorMsg: null });
+        return;
+      }
       set({ user: res.data, status: 'authenticated', errorMsg: null });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         // Not logged in — show login page
+        clearTabAuthed();
         set({ user: null, status: 'unauthenticated', errorMsg: null });
+      } else if (err instanceof ApiError && err.status === 429) {
+        // Rate limited — surface the real reason instead of "Server unavailable"
+        set({ user: null, status: 'server_error', errorMsg: err.message || 'Too many requests, please try again later.' });
       } else {
         // Network error or server down — show retry screen
         set({ user: null, status: 'server_error', errorMsg: null });
@@ -44,6 +68,7 @@ export const useAuthStore = create((set, _get) => ({
     set({ status: 'loading', errorMsg: null });
     try {
       const res = await api.post('/api/v1/auth/login', { email, password });
+      markTabAuthed();
       set({ user: res.data, status: 'authenticated', errorMsg: null });
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Login failed';
@@ -60,6 +85,7 @@ export const useAuthStore = create((set, _get) => ({
     set({ status: 'loading', errorMsg: null });
     try {
       const res = await api.post('/api/v1/auth/register', { email, password, name });
+      markTabAuthed();
       set({ user: res.data, status: 'authenticated', errorMsg: null });
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Registration failed';
@@ -72,6 +98,7 @@ export const useAuthStore = create((set, _get) => ({
    * logout — POST /auth/logout and clears local state.
    */
   logout: async () => {
+    clearTabAuthed();
     try {
       await api.post('/api/v1/auth/logout', {});
     } catch { /* ignore network errors on logout */ }
