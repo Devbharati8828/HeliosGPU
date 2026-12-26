@@ -6,12 +6,12 @@ Interactive, GPU-accelerated solar position and terrain shadow simulation for an
 
 ## Modes
 
-| Mode | Description | Preview |
-|------|-------------|---------|
-| **Globe** | Planetary CesiumJS visualization with dynamic day/night terminator and global coordinates | _[Screenshot: Globe View]_ |
-| **3D Map** | Tilted perspective map with high-resolution satellite imagery and terrain depth | _[Screenshot: 3D Map View]_ |
-| **Sky** | Hemispherical local sky dome with celestial sun position, compass rose, and solar arc | _[Screenshot: Sky Dome View]_ |
-| **Shadows** | WebGPU-powered terrain elevation rendering with real-time raymarched cast shadows | _[Screenshot: Shadows View]_ |
+| Mode        | Description                                                                               | Preview                       |
+| ----------- | ----------------------------------------------------------------------------------------- | ----------------------------- |
+| **Globe**   | Planetary CesiumJS visualization with dynamic day/night terminator and global coordinates | _[Screenshot: Globe View]_    |
+| **3D Map**  | Tilted perspective map with high-resolution satellite imagery and terrain depth           | _[Screenshot: 3D Map View]_   |
+| **Sky**     | Hemispherical local sky dome with celestial sun position, compass rose, and solar arc     | _[Screenshot: Sky Dome View]_ |
+| **Shadows** | WebGPU-powered terrain elevation rendering with real-time raymarched cast shadows         | _[Screenshot: Shadows View]_  |
 
 ---
 
@@ -29,6 +29,7 @@ Interactive, GPU-accelerated solar position and terrain shadow simulation for an
 ## Tech Stack
 
 ### Frontend
+
 - **Framework**: React 19, Vite 7
 - **3D & Planetary Rendering**: CesiumJS, Three.js (`@react-three/fiber`, `@react-three/drei`)
 - **Compute & Shaders**: WebGPU (WGSL compute and render pipelines)
@@ -38,6 +39,7 @@ Interactive, GPU-accelerated solar position and terrain shadow simulation for an
 - **DEM Parsing**: `geotiff`, `lerc`
 
 ### Backend (Optional)
+
 - **Runtime**: Node.js, Express 5
 - **Database**: MySQL 8 (`mysql2/promise`)
 - **Security & Middleware**: Helmet, CORS, Express Rate Limit, Morgan, Multer
@@ -48,6 +50,7 @@ Interactive, GPU-accelerated solar position and terrain shadow simulation for an
 ## Setup & Running
 
 ### Prerequisites
+
 - Node.js ≥ 18
 - Modern browser with WebGPU support (Chrome 113+, Edge 113+, Safari 18+) for Shadows mode
 
