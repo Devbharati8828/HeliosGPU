@@ -141,10 +141,7 @@ async function initDB() {
       await connection.query(q);
     }
 
-    // Clean up any old guest rows without a user_id
-    await connection.query('DELETE FROM locations WHERE user_id IS NULL');
-
-    // Idempotent: ensure user_id column exists and is NOT NULL
+    // Idempotent: check INFORMATION_SCHEMA for locations.user_id first
     const [colCheck] = await connection.query(
       `SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = DATABASE()
@@ -152,6 +149,8 @@ async function initDB() {
          AND COLUMN_NAME  = 'user_id'`
     );
     if (colCheck.length === 0) {
+      // Old locations table has no user_id column — remove unowned rows before adding NOT NULL FK
+      await connection.query('DELETE FROM locations');
       await connection.query(
         `ALTER TABLE locations
            ADD COLUMN user_id VARCHAR(36) NOT NULL AFTER elevation,
@@ -160,6 +159,8 @@ async function initDB() {
       );
       console.log("Added user_id NOT NULL FK to locations.");
     } else if (colCheck[0].IS_NULLABLE === 'YES') {
+      // Clean up any old guest rows without a user_id before enforcing NOT NULL
+      await connection.query('DELETE FROM locations WHERE user_id IS NULL');
       await connection.query(
         `ALTER TABLE locations MODIFY COLUMN user_id VARCHAR(36) NOT NULL`
       );
