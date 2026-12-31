@@ -22,7 +22,12 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'three', 'postprocessing'],
   },
   server: {
+    host: true,
     port: 5173,
+    hmr: {
+      host: 'localhost',
+      port: 5173,
+    },
     fs: {
       allow: ['..']
     },
