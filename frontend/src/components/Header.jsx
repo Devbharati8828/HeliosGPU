@@ -29,23 +29,23 @@ export default function Header() {
     <motion.header
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-4 pointer-events-none"
+      className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between gap-3 px-6 py-4 pointer-events-none"
     >
       {/* Brand */}
-      <div className="flex items-center space-x-2 pointer-events-auto">
-        <span className="font-serif text-2xl tracking-[0.15em] font-medium text-text-primary uppercase" style={{ letterSpacing: '0.2em' }}>
+      <div className="flex items-center shrink-0 pointer-events-auto">
+        <span className="font-serif text-2xl tracking-[0.15em] font-medium text-text-primary uppercase leading-none" style={{ letterSpacing: '0.2em' }}>
           Helios
         </span>
       </div>
 
-      {/* Mode Selector */}
-      <div className="absolute left-1/2 -translate-x-1/2 pointer-events-auto hidden md:flex items-center p-1 rounded-full bg-helios-void/80 border border-line-subtle backdrop-blur-md">
+      {/* Mode Selector — in normal flex flow so Shadows never overlaps Search */}
+      <div className="pointer-events-auto hidden md:flex items-center shrink-0 p-1 rounded-full bg-helios-void/80 border border-line-subtle backdrop-blur-md">
         {modes.map((mode) => (
           <button
             key={mode.id}
             onClick={() => setViewMode(mode.id)}
             className={cn(
-              "relative px-4 py-1.5 text-xs font-medium uppercase tracking-wider rounded-full transition-colors flex items-center space-x-2",
+              "relative h-8 px-3.5 text-xs font-medium uppercase tracking-wider rounded-full transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer leading-none",
               viewMode === mode.id ? "text-helios-void" : "text-text-secondary hover:text-text-primary"
             )}
           >
@@ -56,25 +56,26 @@ export default function Header() {
                 transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
               />
             )}
-            <mode.icon size={14} className="relative z-10" />
-            <span className="relative z-10">{mode.label}</span>
+            <mode.icon size={14} className="relative z-10 shrink-0" />
+            <span className="relative z-10 leading-none">{mode.label}</span>
           </button>
         ))}
       </div>
 
       {/* Controls */}
-      <div className="flex items-center space-x-3 pointer-events-auto">
+      <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
         <button
           onClick={() => setSearchOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer"
+          title={locationName}
+          className="h-9 flex items-center gap-2 px-3.5 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer whitespace-nowrap"
         >
           <Search size={14} className="text-text-secondary group-hover:text-text-primary transition-colors shrink-0" />
-          <span className="text-sm font-medium tracking-wide leading-none">{locationName}</span>
+          <span className="text-sm font-medium tracking-wide leading-none truncate" style={{ maxWidth: '165px' }}>{locationName}</span>
         </button>
 
         <button
           onClick={() => setDatePickerOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer"
+          className="h-9 flex items-center gap-2 px-3.5 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer whitespace-nowrap"
         >
           <Calendar size={14} className="text-text-secondary group-hover:text-sun-glow transition-colors shrink-0" />
           <span className="text-sm font-medium tracking-wide leading-none">
@@ -91,7 +92,7 @@ export default function Header() {
               onClick={logout}
               title="Sign out"
               aria-label="Sign out"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+              className="h-9 flex items-center gap-1.5 px-3 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
             >
               <LogOut size={14} className="shrink-0" />
               <span className="text-xs font-medium tracking-wide leading-none">Sign out</span>
