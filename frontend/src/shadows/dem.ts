@@ -3,7 +3,8 @@ export const DEM_GRID_SIZE = 1024;
 const TILE_SIZE = 256;
 const TILE_GRID_SIZE = 4;
 const TERRARIUM_ROOT = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
-const PROXY_ROOT = '/api/v1/dem/tile';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const PROXY_ROOT = `${API_BASE}/api/v1/dem/tile`;
 
 export type DemData = {
   data: Float32Array;
@@ -32,7 +33,8 @@ function wrapTileX(x: number, zoom: number) {
 
 async function loadTile(z: number, x: number, y: number) {
   let response = await fetch(`${PROXY_ROOT}/${z}/${x}/${y}.png`, { credentials: 'include' });
-  if (!response.ok) {
+  const contentType = response.headers.get('content-type') || '';
+  if (!response.ok || !contentType.startsWith('image/')) {
     response = await fetch(`${TERRARIUM_ROOT}/${z}/${x}/${y}.png`, { mode: 'cors' });
     if (!response.ok) throw new Error(`Elevation tile request failed (${response.status}).`);
   }

@@ -42,10 +42,11 @@ module.exports = {
       }
 
       // Cache aggressively — terrain tiles are static
+      // Do not set Access-Control-Allow-Origin: '*' here; app-level cors() middleware
+      // handles exact origin + credentials: true for cross-origin Vercel -> Render requests.
       res.set({
         'Content-Type': 'image/png',
         'Cache-Control': 'public, max-age=31536000, immutable',
-        'Access-Control-Allow-Origin': '*',
       });
 
       const buffer = Buffer.from(await response.arrayBuffer());

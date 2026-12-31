@@ -20,7 +20,8 @@
 const TERRARIUM_ROOT = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
 // Proxy path — backend forwards requests to S3, avoiding browser CORS restrictions.
 // Falls back to direct S3 if the proxy returns a non-OK status (e.g. dev without backend).
-const PROXY_ROOT = '/api/v1/dem/tile';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const PROXY_ROOT = `${API_BASE}/api/v1/dem/tile`;
 const TILE_SIZE = 256;
 
 // ── Tile math ────────────────────────────────────────────────────────────────
@@ -84,9 +85,10 @@ async function fetchTileBlob(
   // Try backend proxy first (avoids CORS restrictions on the S3 bucket)
   const proxyUrl = `${PROXY_ROOT}/${z}/${x}/${y}.png`;
   let response = await fetch(proxyUrl, { credentials: 'include' });
+  const contentType = response.headers.get('content-type') || '';
 
-  // Fall back to direct S3 if proxy is unavailable (e.g. unauthenticated local dev)
-  if (!response.ok) {
+  // Fall back to direct S3 if proxy is unavailable or returned non-image (e.g. SPA HTML)
+  if (!response.ok || !contentType.startsWith('image/')) {
     const directUrl = `${TERRARIUM_ROOT}/${z}/${x}/${y}.png`;
     response = await fetch(directUrl, { mode: 'cors' });
     if (!response.ok) throw new Error(`Tile ${z}/${x}/${y} returned HTTP ${response.status}.`);

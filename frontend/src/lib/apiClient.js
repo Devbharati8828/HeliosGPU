@@ -2,8 +2,9 @@
  * HelioScope API Client
  * Wraps browser fetch to communicate with the Express backend.
  */
-// Uses Vite proxy in dev (/api → http://localhost:3000/api), relative in prod
-const BASE_URL = '/api/v1';
+// Uses VITE_API_URL in production (e.g. Render backend), Vite proxy in dev when unset
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const BASE_URL = `${API_BASE}/api/v1`;
 
 async function fetchAPI(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
@@ -14,7 +15,7 @@ async function fetchAPI(endpoint, options = {}) {
   };
 
   try {
-    const response = await fetch(url, { ...options, headers });
+    const response = await fetch(url, { ...options, credentials: 'include', headers });
     const data = await response.json();
     
     if (!response.ok || !data.success) {
