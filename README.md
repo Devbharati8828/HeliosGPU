@@ -40,7 +40,7 @@ Interactive, GPU-accelerated solar position and terrain shadow simulation for an
 - **Astronomical & Date Math**: SunCalc, Luxon
 - **DEM Parsing**: `geotiff`, `lerc`
 
-### Backend (Optional)
+### Backend (Required)
 
 - **Runtime**: Node.js, Express 5
 - **Database**: MySQL 8 (`mysql2/promise`)
