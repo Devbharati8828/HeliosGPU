@@ -25,7 +25,7 @@ export default function UserMenu() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="h-9 flex items-center gap-2 px-3.5 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer whitespace-nowrap"
+        className="h-9 flex items-center gap-2 px-3 rounded-full bg-helios-void/80 backdrop-blur-md border border-line-subtle hover:border-line-active transition-colors group cursor-pointer whitespace-nowrap"
       >
         <span className="w-5 h-5 rounded-full bg-sun-glow/90 flex items-center justify-center text-[10px] font-bold text-helios-void select-none shrink-0 leading-none">
           {displayName.charAt(0).toUpperCase()}
